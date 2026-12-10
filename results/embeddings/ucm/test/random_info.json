@@ -1,9 +1,0 @@
-{
-  "dataset": "ucm",
-  "split": "test",
-  "method": "random",
-  "n_images": 210,
-  "dim": 512,
-  "saved": "2026-12-10T17:19:32",
-  "seed": 42
-}
