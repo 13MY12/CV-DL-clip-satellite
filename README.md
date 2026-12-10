@@ -4,7 +4,7 @@ Final project of the course *Computer Vision and Deep Learning* (ESILV, A5, Ruiw
 
 We build a search engine for satellite images in natural language: a sentence returns the aerial images that match it (text → image), and a satellite image returns its best description (image → text). The question behind the project: CLIP learned from photos taken from the ground, so how bad is it from the sky, how much can we fix it, and where does it still fail?
 
-> **Status — milestone of December 20:** group, topic and datasets fixed. Sections 1 to 3 are written; the other sections are placeholders with their owner.
+> **Status — milestone of December 20:** group, topic and datasets fixed; datasets checked on December 10 (`notebooks/00_check_datasets.ipynb`). Sections 1 to 3 are written; the other sections are placeholders with their owner.
 
 ## Repository structure
 
@@ -76,10 +76,10 @@ _TODO (P2): double-check the slide numbers against the final version of the slid
 | Dataset | Role | Images | Captions | Classes | Split (train / val / test) | Image size | Download |
 |---|---|---|---|---|---|---|---|
 | **RSICD** | Main dataset: all the main results | 10,921 | 54,605 (5 per image) | 30 | 8,734 / 1,094 / 1,093 | 224 × 224 | [`arampacha/rsicd`](https://huggingface.co/datasets/arampacha/rsicd) (526 MB) |
-| **UCM-Captions** | Demo subset: quick runs and the grader's demo | 2,100 | 10,500 (5 per image) | 21 | 1,680 / 210 / 210 | 256 × 256 (224 × 224 in the HF copy) | [`caglarmert/UCM-captions`](https://huggingface.co/datasets/caglarmert/UCM-captions) |
+| **UCM-Captions** | Demo subset: quick runs and the grader's demo | 2,100 | 10,500 (5 per image) | 21 | 1,680 / 210 / 210 | 256 × 256 (224 × 224 in the HF copy) | [`caglarmert/UCM-captions`](https://huggingface.co/datasets/caglarmert/UCM-captions) (54 MB) |
 | **NWPU-Captions** | Second dataset: generalization test | 31,500 | 157,500 (5 per image) | 45 | 25,200 / 3,150 / 3,150 | 256 × 256 (224 × 224 in the HF copy) | [`caglarmert/NWPU-captions`](https://huggingface.co/datasets/caglarmert/NWPU-captions) (772 MB) |
 
-_The split sizes and the checks below come from `notebooks/00_check_datasets.ipynb` (run it to reproduce them)._
+All the numbers above and below come from `notebooks/00_check_datasets.ipynb` (run of December 10, 2026; summary in `results/data_report.json`). **The 9 splits have exactly the official sizes**, so our results are comparable with the papers. All images are 224 × 224 RGB in the Hugging Face copies. Total download: about 1.4 GB.
 
 ### Why these datasets
 
@@ -87,14 +87,16 @@ _The split sizes and the checks below come from `notebooks/00_check_datasets.ipy
 * **UCM-Captions** is very small (2,100 images): every step of the pipeline runs in a few minutes on it, which makes it our demo subset for development and for the grader.
 * **NWPU-Captions** is the largest image-caption dataset written by humans in remote sensing. It has the same short caption style as RSICD, but different images and scene types. **RemoteCLIP was not trained on it**, so it is the fair ground to compare our fine-tuned CLIP with RemoteCLIP.
 
-### Known issues (and what we do about them)
+### What the check notebook found (and what we do about it)
 
-| Issue | What we do |
-|---|---|
-| Many RSICD images have duplicated captions (sometimes the same sentence 5 times) | We keep the official data to stay comparable with the papers, measure the duplicates in the check notebook, and discuss it in the failure cases (limit of the evaluation). |
-| RemoteCLIP was pre-trained on the training data of RSICD and UCM-Captions | We only evaluate on the official test splits, and we use NWPU-Captions, which RemoteCLIP never saw, for the fair comparison. |
-| The Hugging Face copies of UCM and NWPU have no category column | The check notebook tests whether the file number gives the class; otherwise we use the official annotation files from the authors. |
-| Short captions repeat across splits (same sentence in train and test) | Measured in the check notebook and mentioned in the analysis. |
+| Finding | Numbers | What we do |
+|---|---|---|
+| Duplicated captions in RSICD | 63.0 % of the images have fewer than 5 different captions, 5.5 % have the same sentence 5 times; 54 % of the captions are unique | We keep the official data to stay comparable with the papers, and discuss it in the failure cases (limit of the evaluation). |
+| Same sentence in train and test | RSICD 6.6 %, UCM 82.4 %, NWPU 62.0 % of the test sentences | On UCM, a fine-tuned model has seen most test sentences word for word: UCM is only our demo subset, conclusions come from RSICD and NWPU. |
+| Leakage of images | No test image is in train (3 datasets). NWPU: 7 duplicated images inside a split and 1 validation image also in train (8 out of 31,500) | Negligible, kept as they are (official split). |
+| Caption length | 14–15 CLIP tokens on average, 43 at most | No caption goes over CLIP's 77-token limit: nothing is cut. |
+| Scene categories | RSICD: in the file name, 30 categories, 921 images without category. UCM and NWPU: no category column in the HF copies | RSICD: the 921 images are left out of the category metrics only. UCM and NWPU: the category is rebuilt from the file number (blocks of 100 and 700 images, one scene type per block, checked against the captions); the rule is in `results/category_rules.json`. |
+| RemoteCLIP was pre-trained on the training data of RSICD and UCM-Captions | — | We only evaluate on the official test splits, and we use NWPU-Captions, which RemoteCLIP never saw, for the fair comparison. |
 
 ### License and rights
 
