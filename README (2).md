@@ -1,0 +1,152 @@
+# CLIP from the Sky: Text ↔ Image Retrieval on Satellite Images
+
+Final project of the course *Computer Vision and Deep Learning* (ESILV, A5, Ruiwen HE) — topic 5, **Cross-Modal Retrieval**.
+
+We build a search engine for satellite images in natural language: a sentence returns the aerial images that match it (text → image), and a satellite image returns its best description (image → text). The question behind the project: CLIP learned from photos taken from the ground, so how bad is it from the sky, how much can we fix it, and where does it still fail?
+
+> **Status — milestone of December 20:** group, topic and datasets fixed. Sections 1 to 3 are written; the other sections are placeholders with their owner.
+
+## Repository structure
+
+```
+clip-from-the-sky/
+├── README.md
+├── requirements.txt
+├── run.sh                 # one command to reproduce the main results (to come)
+├── configs/               # paths, seed, training settings
+├── scripts/               # data download, result tables
+├── src/                   # data loading, evaluation, models, training, analysis
+├── notebooks/             # 00_check_datasets.ipynb, then one notebook per part
+├── results/               # metrics (JSON), ablation tables, failure labels
+└── figures/               # plots and failure-case boards
+```
+
+Datasets and model weights are not stored in the repository (see section 3).
+
+---
+
+## 1. Project title and group members
+
+**CLIP from the Sky: Text ↔ Image Retrieval on Satellite Images**
+
+| Member | Role | GitHub |
+|---|---|---|
+| _Name_ | P1 — Data, evaluation and reproducibility | @_ |
+| _Name_ | P2 — Baseline, pre-trained models and motivation | @_ |
+| _Name_ | P3 — Fine-tuning of CLIP (main improvement) | @_ |
+| _Name_ | P4 — Failure analysis (and demo if 4 members) | @_ |
+| _Name_ | P5 — Extensions, interactive demo, final quality (if 5 members) | @_ |
+
+---
+
+## 2. Task definition and motivation
+
+### Task
+
+Given a collection of satellite images and a collection of English sentences describing them:
+
+* **text → image:** for each sentence, rank all the images; the correct image should be at the top;
+* **image → text:** for each image, rank all the sentences; one of its 5 captions should be at the top.
+
+Every method turns images and sentences into vectors in the same space, and the ranking is done by cosine similarity. Methods are compared on the official test split with Recall@1/5/10 in both directions, mean Recall, MRR and median rank.
+
+### Motivation
+
+* **Real uses.** Satellite archives grow every day and nobody can look at them by hand. Searching them in plain language helps to find flooded areas after a disaster, follow deforestation or support urban planning.
+* **A real scientific problem: the domain shift.** CLIP was trained on photos taken from the ground. Seen from above, a parking lot becomes a grid of small rectangles and a forest a green texture. CLIP without training is therefore weak on these images, which gives a clear story: measure the problem, adapt the model, measure the gain, analyze what still fails.
+
+### Link with the course
+
+| Course material | What it says | Where we use it |
+|---|---|---|
+| Lecture 1, slides 91–95 | Foundation models: large-scale pre-training, then adaptation | Motivation |
+| Lecture 1, slides 101–104 | CLIP: linking images and texts, zero-shot classification | Motivation, method |
+| Lecture 1, slide 3 | Key notions: pre-training, fine-tuning, zero-shot, embeddings | Method |
+| Lecture 2, slides 39–43 | Open vocabulary and CLIP recap | State of the art |
+| TD1 and lecture 3 workshop | CLIP zero-shot, similar-image retrieval | Starting point of our code |
+
+_TODO (P2): double-check the slide numbers against the final version of the slides._
+
+---
+
+## 3. Dataset
+
+### The three datasets and their role
+
+| Dataset | Role | Images | Captions | Classes | Split (train / val / test) | Image size | Download |
+|---|---|---|---|---|---|---|---|
+| **RSICD** | Main dataset: all the main results | 10,921 | 54,605 (5 per image) | 30 | 8,734 / 1,094 / 1,093 | 224 × 224 | [`arampacha/rsicd`](https://huggingface.co/datasets/arampacha/rsicd) (526 MB) |
+| **UCM-Captions** | Demo subset: quick runs and the grader's demo | 2,100 | 10,500 (5 per image) | 21 | 1,680 / 210 / 210 | 256 × 256 (224 × 224 in the HF copy) | [`caglarmert/UCM-captions`](https://huggingface.co/datasets/caglarmert/UCM-captions) |
+| **NWPU-Captions** | Second dataset: generalization test | 31,500 | 157,500 (5 per image) | 45 | 25,200 / 3,150 / 3,150 | 256 × 256 (224 × 224 in the HF copy) | [`caglarmert/NWPU-captions`](https://huggingface.co/datasets/caglarmert/NWPU-captions) (772 MB) |
+
+_The split sizes and the checks below come from `notebooks/00_check_datasets.ipynb` (run it to reproduce them)._
+
+### Why these datasets
+
+* **RSICD** is the reference benchmark of remote sensing image-text retrieval. Published numbers exist, so we can check that our results are consistent. It is small enough to fine-tune CLIP several times on a Colab GPU, which our ablations need.
+* **UCM-Captions** is very small (2,100 images): every step of the pipeline runs in a few minutes on it, which makes it our demo subset for development and for the grader.
+* **NWPU-Captions** is the largest image-caption dataset written by humans in remote sensing. It has the same short caption style as RSICD, but different images and scene types. **RemoteCLIP was not trained on it**, so it is the fair ground to compare our fine-tuned CLIP with RemoteCLIP.
+
+### Known issues (and what we do about them)
+
+| Issue | What we do |
+|---|---|
+| Many RSICD images have duplicated captions (sometimes the same sentence 5 times) | We keep the official data to stay comparable with the papers, measure the duplicates in the check notebook, and discuss it in the failure cases (limit of the evaluation). |
+| RemoteCLIP was pre-trained on the training data of RSICD and UCM-Captions | We only evaluate on the official test splits, and we use NWPU-Captions, which RemoteCLIP never saw, for the fair comparison. |
+| The Hugging Face copies of UCM and NWPU have no category column | The check notebook tests whether the file number gives the class; otherwise we use the official annotation files from the authors. |
+| Short captions repeat across splits (same sentence in train and test) | Measured in the check notebook and mentioned in the analysis. |
+
+### License and rights
+
+| Dataset | License | Notes |
+|---|---|---|
+| RSICD | No license stated by the authors | Captions written by the authors; images from Google Earth, Baidu Map, MapABC and Tianditu. Used for non-commercial academic research only, citing Lu et al. (2018). |
+| UCM-Captions | No license stated for the captions | Images from the USGS National Map Urban Area Imagery (public domain). Captions by Qu et al. (2016). |
+| NWPU-Captions | No license stated by the authors | Images from NWPU-RESISC45 (Google Earth). Captions by Cheng et al. (2022). Non-commercial academic use. |
+
+The datasets are **not** stored in this repository. They are downloaded by the data script (and the check notebook) from Hugging Face.
+
+### Data preparation
+
+_TODO (P1): `python scripts/download_data.py` (downloads the three datasets and builds the demo subset). For now: run `notebooks/00_check_datasets.ipynb`._
+
+---
+
+## 4. Methods: baseline and improvement
+
+_TODO (P2, P3)._ Baseline: color histogram + HOG (or SIFT bag-of-words) for images, TF-IDF for text, linked by CCA. Improvements: CLIP zero-shot (ViT-B/32, ViT-L/14), fine-tuned CLIP, RemoteCLIP; FAISS for search.
+
+## 5. How to run
+
+_TODO (P1)._ Installation, data preparation, one-command run (`run.sh`), Python version, GPU needs, running time.
+
+## 6. Results
+
+_TODO (P1 tables, P3 analysis)._ All methods on the RSICD test split: Recall@1/5/10 (both directions), mean Recall, MRR, median rank, scene-type precision, speed and memory.
+
+## 7. Ablation studies
+
+_TODO (P2: prompt wording, model size; P3: amount of training data, augmentation; P1: FAISS exact vs approximate)._
+
+## 8. Failure cases
+
+_TODO (P4)._ Selection protocol (random sample of failed test queries), at least 5 cases of different types, each with the query, the top 5, the correct image, why it fails and how to fix it.
+
+## 9. Lessons learned
+
+_TODO (P4 compiles, one per member)._
+
+## 10. Individual contributions
+
+_TODO (each member writes their own line)._
+
+## 11. References and third-party code
+
+* X. Lu, B. Wang, X. Zheng, X. Li, *Exploring Models and Data for Remote Sensing Image Caption Generation*, IEEE TGRS, 2018 — RSICD.
+* B. Qu, X. Li, D. Tao, X. Lu, *Deep Semantic Understanding of High Resolution Remote Sensing Image*, CITS, 2016 — UCM-Captions.
+* Q. Cheng, H. Huang, Y. Xu, Y. Zhou et al., *NWPU-Captions Dataset and MLCA-Net for Remote Sensing Image Captioning*, IEEE TGRS, 2022 — NWPU-Captions.
+* Y. Yang, S. Newsam, *Bag-of-Visual-Words and Spatial Extensions for Land-Use Classification*, ACM SIGSPATIAL, 2010 — UC Merced Land Use images.
+* F. Liu et al., *RemoteCLIP: A Vision Language Foundation Model for Remote Sensing*, IEEE TGRS, 2024 — [arXiv:2306.11029](https://arxiv.org/abs/2306.11029), [code](https://github.com/ChenDelong1999/RemoteCLIP).
+* A. Radford et al., *Learning Transferable Visual Models From Natural Language Supervision* (CLIP), ICML, 2021.
+
+_Third-party code used (to be completed by everyone): open_clip, FAISS, Hugging Face `datasets`._
