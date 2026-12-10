@@ -1,0 +1,33 @@
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.env
+
+# ---------- Jupyter / Colab ----------
+.ipynb_checkpoints/
+
+# ---------- Editors and OS ----------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# ---------- Project: never commit data or model weights ----------
+data/
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.zip
+*.tar.gz
+
+# embeddings are recomputed by the scripts (too big for git)
+results/embeddings/
+
+# experiment logs
+wandb/
+runs/
