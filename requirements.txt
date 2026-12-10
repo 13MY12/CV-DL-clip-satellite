@@ -1,0 +1,12 @@
+# Versions will be pinned by P1 once the pipeline runs end to end.
+torch
+open_clip_torch
+datasets
+faiss-cpu
+scikit-learn
+scikit-image
+numpy
+pandas
+matplotlib
+pyyaml
+pytest

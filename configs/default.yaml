@@ -1,0 +1,63 @@
+# Default configuration of the project. Every script reads it through src/utils.py:load_config().
+# Never hard-code a path or a seed in a script: add it here.
+
+seed: 42
+
+paths:
+  results: results
+  embeddings: results/embeddings      # results/embeddings/{dataset}/{split}/{method}_img.npy and _txt.npy
+  metrics: results/metrics            # results/metrics/{dataset}/{split}/{method}.json
+  figures: figures
+
+# the small dataset used for quick runs and the grader's demo
+demo_dataset: ucm
+
+captions_per_image: 5
+
+datasets:
+  rsicd:
+    name: RSICD
+    hf_id: arampacha/rsicd
+    splits: {train: train, val: valid, test: test}
+    category: from_filename             # airport_12.jpg -> airport, numbered files -> unknown
+
+  ucm:
+    name: UCM-Captions
+    hf_id: caglarmert/UCM-captions
+    splits: {train: train, val: validation, test: test}
+    category:                           # rule found by notebooks/00_check_datasets.ipynb
+      first_id: 0
+      block_size: 100
+      classes: [agricultural, airplane, baseballdiamond, beach, buildings, chaparral,
+                denseresidential, forest, freeway, golfcourse, harbor, intersection,
+                mediumresidential, mobilehomepark, overpass, parkinglot, river, runway,
+                sparseresidential, storagetanks, tenniscourt]
+
+  nwpu:
+    name: NWPU-Captions
+    hf_id: caglarmert/NWPU-captions
+    splits: {train: train, val: validation, test: test}
+    category:                           # alphabetical, except "airplane" which is the last block
+      first_id: 0
+      block_size: 700
+      classes: [airport, baseball_diamond, basketball_court, beach, bridge, chaparral, church,
+                circular_farmland, cloud, commercial_area, dense_residential, desert, forest,
+                freeway, golf_course, ground_track_field, harbor, industrial_area, intersection,
+                island, lake, meadow, medium_residential, mobile_home_park, mountain, overpass,
+                palace, parking_lot, railway, railway_station, rectangular_farmland, river,
+                roundabout, runway, sea_ice, ship, snowberg, sparse_residential, stadium,
+                storage_tank, tennis_court, terrace, thermal_power_station, wetland, airplane]
+
+evaluation:
+  recall_ks: [1, 5, 10]
+  category_k: 5          # scene-type precision@5 (text -> image)
+  class_query_k: 10      # precision@10 of the "search by category, captions hidden" test
+
+# official method names (file names of the embeddings and of the metrics)
+methods:
+  random: P1 — chance level
+  cca_baseline: P2 — color histogram + HOG + TF-IDF + CCA
+  clip_b32_zeroshot: P2 — CLIP ViT-B/32 without training
+  clip_l14_zeroshot: P2 — CLIP ViT-L/14 without training
+  remoteclip_b32: P2 — RemoteCLIP ViT-B/32
+  clip_b32_finetuned: P3 — CLIP ViT-B/32 fine-tuned on RSICD
