@@ -1,0 +1,154 @@
+{
+  "splits": [
+    {
+      "Dataset": "RSICD",
+      "Split": "train",
+      "Rows": 8734,
+      "Official split": 8734,
+      "Check": "OK"
+    },
+    {
+      "Dataset": "RSICD",
+      "Split": "val",
+      "Rows": 1094,
+      "Official split": 1094,
+      "Check": "OK"
+    },
+    {
+      "Dataset": "RSICD",
+      "Split": "test",
+      "Rows": 1093,
+      "Official split": 1093,
+      "Check": "OK"
+    },
+    {
+      "Dataset": "UCM-Captions",
+      "Split": "train",
+      "Rows": 1680,
+      "Official split": 1680,
+      "Check": "OK"
+    },
+    {
+      "Dataset": "UCM-Captions",
+      "Split": "val",
+      "Rows": 210,
+      "Official split": 210,
+      "Check": "OK"
+    },
+    {
+      "Dataset": "UCM-Captions",
+      "Split": "test",
+      "Rows": 210,
+      "Official split": 210,
+      "Check": "OK"
+    },
+    {
+      "Dataset": "NWPU-Captions",
+      "Split": "train",
+      "Rows": 25200,
+      "Official split": 25200,
+      "Check": "OK"
+    },
+    {
+      "Dataset": "NWPU-Captions",
+      "Split": "val",
+      "Rows": 3150,
+      "Official split": 3150,
+      "Check": "OK"
+    },
+    {
+      "Dataset": "NWPU-Captions",
+      "Split": "test",
+      "Rows": 3150,
+      "Official split": 3150,
+      "Check": "OK"
+    }
+  ],
+  "captions": {
+    "RSICD": {
+      "Images": "10921",
+      "Captions per image": "{5: 10921}",
+      "Empty captions": "0",
+      "Images with < 5 different captions": "63.0%",
+      "Images with 1 single caption repeated": "5.5%",
+      "Unique captions / all captions": "54.0%",
+      "Words per caption (mean)": "11.1",
+      "CLIP tokens (mean / max)": "14.0 / 34",
+      "Captions over 77 tokens": "0.00%"
+    },
+    "UCM-Captions": {
+      "Images": "2100",
+      "Captions per image": "{5: 2100}",
+      "Empty captions": "0",
+      "Images with < 5 different captions": "28.5%",
+      "Images with 1 single caption repeated": "0.0%",
+      "Unique captions / all captions": "19.1%",
+      "Words per caption (mean)": "11.6",
+      "CLIP tokens (mean / max)": "14.2 / 27",
+      "Captions over 77 tokens": "0.00%"
+    },
+    "NWPU-Captions": {
+      "Images": "31500",
+      "Captions per image": "{5: 31500}",
+      "Empty captions": "0",
+      "Images with < 5 different captions": "1.1%",
+      "Images with 1 single caption repeated": "0.0%",
+      "Unique captions / all captions": "27.2%",
+      "Words per caption (mean)": "12.3",
+      "CLIP tokens (mean / max)": "14.9 / 43",
+      "Captions over 77 tokens": "0.00%"
+    }
+  },
+  "leakage": [
+    {
+      "Dataset": "RSICD",
+      "Duplicate images inside a split": 0,
+      "Val images also in train": 0,
+      "Test images also in train": 0,
+      "Test captions also in train (same sentence)": "6.6%"
+    },
+    {
+      "Dataset": "UCM-Captions",
+      "Duplicate images inside a split": 0,
+      "Val images also in train": 0,
+      "Test images also in train": 0,
+      "Test captions also in train (same sentence)": "82.4%"
+    },
+    {
+      "Dataset": "NWPU-Captions",
+      "Duplicate images inside a split": 7,
+      "Val images also in train": 1,
+      "Test images also in train": 0,
+      "Test captions also in train (same sentence)": "62.0%"
+    }
+  ],
+  "summary": [
+    {
+      "Dataset": "RSICD",
+      "Role": "main dataset",
+      "Images": "10,921",
+      "Captions": "54,605",
+      "Split (train / val / test)": "8,734 / 1,094 / 1,093",
+      "Official split": "yes",
+      "Hugging Face": "arampacha/rsicd"
+    },
+    {
+      "Dataset": "UCM-Captions",
+      "Role": "demo subset",
+      "Images": "2,100",
+      "Captions": "10,500",
+      "Split (train / val / test)": "1,680 / 210 / 210",
+      "Official split": "yes",
+      "Hugging Face": "caglarmert/UCM-captions"
+    },
+    {
+      "Dataset": "NWPU-Captions",
+      "Role": "second dataset (generalization)",
+      "Images": "31,500",
+      "Captions": "157,500",
+      "Split (train / val / test)": "25,200 / 3,150 / 3,150",
+      "Official split": "yes",
+      "Hugging Face": "caglarmert/NWPU-captions"
+    }
+  ]
+}
