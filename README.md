@@ -9,15 +9,17 @@ We build a search engine for satellite images in natural language: a sentence re
 ## Repository structure
 
 ```
-clip-from-the-sky/
+CV-DL-clip-satellite/
 ├── README.md
 ├── CONTRACT.md            # the common format: read it first
 ├── requirements.txt
+├── requirements-app.txt   # extra packages for the demo app
 ├── run.sh                 # one command to reproduce the main results (to come)
 ├── configs/               # paths, seed, training settings
 ├── scripts/               # data download, result tables
 ├── src/                   # data loading, evaluation, models, training, analysis
 ├── notebooks/             # 00_check_datasets, 01_quickstart, then one notebook per part
+├── app/                   # SkySearch demo app (Streamlit): search a real area of France
 ├── tests/                 # checks of the metrics
 ├── results/               # metrics (JSON), ablation tables, failure labels
 └── figures/               # plots and failure-case boards
@@ -139,6 +141,19 @@ python -m src.evaluate --dataset ucm --split test --method random
 * `notebooks/01_quickstart.ipynb`: the whole workflow on Colab, with CLIP ViT-B/32 as an example.
 * `configs/default.yaml`: seed, paths, datasets, category rules, method names.
 
+### Demo app: SkySearch (search a real area of France in plain English)
+
+`app/streamlit_app.py` puts the models to work on a real map. You pick an area of France, the app downloads the IGN aerial photos of that area (BD ORTHO, 20 cm), cuts them into tiles, encodes every tile with the chosen model, and marks on the map the tiles that best match a sentence such as *"a satellite image of sports fields"*. OpenStreetMap is then used as ground truth: each marked tile is shown as confirmed (green) or false alarm (red), with Precision@k, Recall@k and Average Precision next to chance level. This tests the models on images they never saw, without changing the datasets of the project.
+
+```bash
+pip install -r requirements-app.txt
+streamlit run app/streamlit_app.py         # from the repository root, opens http://localhost:8501
+```
+
+On Colab (GPU, faster): `notebooks/10_skysearch_colab.ipynb` starts the app and prints a public link.
+
+How to use it: **1.** choose an area (*Jump to*, move the map, or draw a rectangle with ■); **2.** choose the model and press **SCAN AREA**; **3.** choose a target type or write your own query. Models: CLIP ViT-B/32 zero-shot, RemoteCLIP, and our fine-tuned CLIP as soon as `checkpoints/clip_b32_finetuned.pt` exists (saved with `torch.save(model.state_dict(), ...)`). The first scan downloads the weights (~600 MB); a scan is limited to 600 tiles. Code: `app/` (interface, models) and `src/geo.py` (tiles, IGN download, OpenStreetMap labels, metrics), checked by `tests/test_geo.py`.
+
 ## 6. Results
 
 _TODO (P1 tables, P3 analysis)._ All methods on the RSICD test split: Recall@1/5/10 (both directions), mean Recall, MRR, median rank, scene-type precision, speed and memory.
@@ -168,4 +183,6 @@ _TODO (each member writes their own line)._
 * F. Liu et al., *RemoteCLIP: A Vision Language Foundation Model for Remote Sensing*, IEEE TGRS, 2024 — [arXiv:2306.11029](https://arxiv.org/abs/2306.11029), [code](https://github.com/ChenDelong1999/RemoteCLIP).
 * A. Radford et al., *Learning Transferable Visual Models From Natural Language Supervision* (CLIP), ICML, 2021.
 
-_Third-party code used (to be completed by everyone): open_clip, FAISS, Hugging Face `datasets`._
+* IGN, *BD ORTHO®* aerial photos through the Géoplateforme WMTS service — Licence Ouverte 2.0 (Etalab). OpenStreetMap contributors — data under ODbL, queried with the Overpass API. Used by the demo app only.
+
+_Third-party code used (to be completed by everyone): open_clip, FAISS, Hugging Face `datasets`; for the demo app: Streamlit, folium / Leaflet (with Leaflet.draw and leaflet-control-geocoder), streamlit-folium, shapely._

@@ -1,0 +1,12 @@
+# SkySearch demo app (app/streamlit_app.py). Install with:  pip install -r requirements-app.txt
+torch
+open_clip_torch
+huggingface_hub
+numpy
+pandas
+pillow
+requests
+shapely>=2.0
+folium>=0.17
+streamlit>=1.50
+streamlit-folium>=0.25
