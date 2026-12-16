@@ -54,9 +54,9 @@ st.set_page_config(page_title="SKYSEARCH // Tactical Imagery Retrieval", page_ic
 st.markdown(f"<style>{(APP / 'style.css').read_text()}</style>", unsafe_allow_html=True)
 
 ss = st.session_state
-ss.setdefault("preset", DEFAULT_PRESET)
-ss.setdefault("center", PRESETS[DEFAULT_PRESET][:2])
-ss.setdefault("zoom", PRESETS[DEFAULT_PRESET][2])
+ss.setdefault("center", PRESETS[DEFAULT_PRESET][:2])      # only changes when "Jump to" is used:
+ss.setdefault("zoom", PRESETS[DEFAULT_PRESET][2])         # the rest of the time the map is free
+ss.setdefault("jumps", 0)
 ss.setdefault("scan", None)
 ss.setdefault("emb_cache", {})
 ss.setdefault("text_cache", {})
@@ -128,6 +128,15 @@ class TidyDraw(MacroElement):
         super().__init__()
         self._name = "TidyDraw"
         self.draw = draw
+
+
+def jump():
+    """'Jump to' is a shortcut, not a fixed zone: it moves the map once, then the list goes back to empty."""
+    lat, lon, zoom = PRESETS[ss.jump]
+    ss.jumps += 1
+    # tiny offsets so that jumping twice to the same place still moves the map (the map only reacts to changes)
+    ss.center, ss.zoom = (lat + ss.jumps * 1e-9, lon), zoom + ss.jumps * 1e-6
+    ss.jump = None
 
 
 def base_map():
@@ -293,9 +302,8 @@ with st.sidebar:
     st.markdown('<div class="brand">◆ MISSION CONTROL</div>', unsafe_allow_html=True)
 
     st.markdown('<div class="sec"><span>01</span>AREA OF OPERATIONS</div>', unsafe_allow_html=True)
-    preset = st.selectbox("Jump to", list(PRESETS), index=list(PRESETS).index(ss.preset))
-    if preset != ss.preset:
-        ss.preset, ss.center, ss.zoom = preset, PRESETS[preset][:2], PRESETS[preset][2]
+    st.selectbox("Jump to (optional)", list(PRESETS), index=None, key="jump", on_change=jump,
+                 placeholder="Pick a place…")
     z = RESOLUTIONS[st.radio("Scan resolution", list(RESOLUTIONS), index=1)]
     zone_slot = st.empty()
 
@@ -326,6 +334,8 @@ if raw and raw.strip():
 scan = ss.scan
 results = search(scan, query, target, k, verify and target != CUSTOM) if (scan and query) else None
 
+# The row of readouts is always there (dashes before the first scan): if the page above the map changed,
+# Streamlit would reload the map and it would jump back to its starting point.
 if scan:
     lat_c = (scan["bbox"][0] + scan["bbox"][2]) / 2
     readouts([("Area", f"{geo.bbox_area_km2(*scan['bbox']):.2f}", "km²", ""),
@@ -333,6 +343,9 @@ if scan:
               ("Ground resolution", f"{geo.meters_per_pixel(lat_c, scan['z']):.2f}", "m / px", ""),
               ("Sensor", scan["sensor"].split(" · ")[0], "", ""),
               ("Scan time", f"{scan['seconds']:.0f}", f"s · {scan['time']}", "")])
+else:
+    readouts([("Area", "—", "km²", ""), ("Tiles scanned", "—", "", ""), ("Ground resolution", "—", "m / px", ""),
+              ("Sensor", "—", "", ""), ("Scan time", "—", "s", "")])
 
 status_box = st.empty()
 col_map, col_tgt = st.columns([2.3, 1], gap="medium")
