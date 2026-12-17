@@ -120,7 +120,43 @@ _TODO (P1): `python scripts/download_data.py` (downloads the three datasets and 
 
 ## 4. Methods: baseline and improvement
 
-_TODO (P2, P3)._ Baseline: color histogram + HOG (or SIFT bag-of-words) for images, TF-IDF for text, linked by CCA. Improvements: CLIP zero-shot (ViT-B/32, ViT-L/14), fine-tuned CLIP, RemoteCLIP; FAISS for search.
+Every method ends the same way: one vector per image, one vector per caption, ranked by cosine similarity and scored by the same `src/evaluate.py` (see `CONTRACT.md`). Only the way the vectors are made changes.
+
+### Short state of the art
+
+| Family | Idea | Examples |
+|---|---|---|
+| Linear correlation of hand-made features | Learn two linear projections that make the image and text vectors of a pair as correlated as possible | CCA (Hotelling, 1936), kernel CCA for images and text (Hardoon et al., 2004), cross-modal multimedia retrieval (Rasiwasia et al., 2010) |
+| Contrastive vision-language models | Two encoders trained on 400 M web image-text pairs so that matching pairs are close; zero-shot transfer by writing the classes as sentences | CLIP (Radford et al., 2021), OpenCLIP (Cherti et al., 2023) |
+| CLIP adapted to remote sensing | Continue the contrastive training on aerial image-caption pairs | Fine-tuned CLIP on RSICD (our P3), RemoteCLIP (Liu et al., 2024) |
+| Specialized remote sensing retrieval models | Architectures built for the task (multi-scale features, local and global information), trained from scratch or from ImageNet features | AMFMN (Yuan et al., 2022), GaLR (Yuan et al., 2022) |
+
+Our project goes down this list: a classical baseline, CLIP as it is, then CLIP adapted to the sky (RemoteCLIP and our own fine-tuning).
+
+### Baseline: color histogram + HOG + TF-IDF + CCA (`src/baseline_cca.py`, method `cca_baseline`)
+
+* **Image:** HSV color histogram (16 × 4 × 4 bins, square root) and HOG (128 × 128 gray image, 9 orientations, 16 px cells, 2 × 2 blocks). Each block is standardized and given the same weight, then reduced to 512 dimensions by PCA.
+* **Text:** TF-IDF of words and pairs of words (sublinear term frequency, words seen at least twice), reduced to 512 dimensions by truncated SVD (latent semantic analysis).
+* **Link:** regularized CCA between the two, each image paired with each of its 5 captions. Each canonical dimension is weighted by its correlation to the power *p*, then vectors are L2-normalized.
+* **Fair by construction:** everything is fitted on the train split only, and the 4 options (feature set `hist` / `hog` / `hist+hog`, number of components 32 to 256, ridge 0.001 to 1, power 0 / 1 / 4: 144 combinations) are chosen on the **val** mean Recall. The whole grid is kept in `results/ablations/cca_grid_{dataset}.json`.
+* **Why our own CCA and not scikit-learn's:** `sklearn.cross_decomposition.CCA` is iterative (one component at a time) and has no regularization, so a grid search over thousands of features would be slow and unstable. We solve the same problem in closed form (whitening + SVD). With no ridge it is the same CCA: `tests/test_baseline_cca.py` checks that the canonical correlations match scikit-learn's.
+
+### Pre-trained models (`src/encoders.py`)
+
+One `Encoder` class and one `encode()` function for every CLIP-like model of `configs/default.yaml: encoders`. All are loaded with open_clip, so only the weights change:
+
+| Method | Model | Weights | Trained on aerial images? |
+|---|---|---|---|
+| `clip_b32_zeroshot` | ViT-B/32 (151 M parameters) | OpenAI CLIP | No: 400 M web image-text pairs |
+| `clip_l14_zeroshot` | ViT-L/14 (428 M parameters) | OpenAI CLIP | No |
+| `remoteclip_b32` | ViT-B/32 | RemoteCLIP (`chendelong/RemoteCLIP`) | Yes |
+| `remoteclip_l14` | ViT-L/14 | RemoteCLIP | Yes (if the GPU allows) |
+
+Captions are encoded as they are by default; the template around them ("a satellite image of …") is the prompt ablation of section 7. The OpenAI weights are loaded with the `-quickgelu` model names (the activation they were trained with).
+
+**What RemoteCLIP has already seen.** According to the paper (section III), RemoteCLIP was pre-trained on 3 retrieval datasets (RSITMD, **RSICD** and **UCM-Captions**), on 10 object detection and 4 segmentation datasets turned into captions, about 165,000 images in total. The paper removes near-duplicate images with a perceptual hash, but it does not say clearly that only the train splits of RSICD and UCM were used. So on RSICD and UCM, RemoteCLIP may have seen our test images or captions: its scores there are an upper bound, not a fair comparison. **NWPU-Captions (and NWPU-RESISC45) is not in its pre-training data**, which is why the fair comparison between RemoteCLIP and our fine-tuned CLIP is made on NWPU (section 3).
+
+_TODO (P3): fine-tuning of CLIP._
 
 ## 5. How to run
 
@@ -135,6 +171,18 @@ python -m pytest -q tests                  # same, with pytest
 python scripts/random_baseline.py          # chance level on the demo dataset (UCM), downloads it the first time
 python -m src.evaluate --dataset ucm --split test --method random
 ```
+
+**Baseline and pre-trained models (P2)** — the baseline runs on CPU (a few minutes on UCM, about 15 min on RSICD), the CLIP models need a GPU for RSICD and NWPU:
+
+```bash
+python -m src.baseline_cca --dataset ucm                                   # grid on val, then val + test
+python -m src.baseline_cca --dataset rsicd
+python -m src.encoders --dataset rsicd --split test --method clip_b32_zeroshot clip_l14_zeroshot remoteclip_b32
+python scripts/ablation_prompt.py --dataset rsicd --split val              # prompt wording, chosen on val
+python scripts/ablation_model_size.py --dataset rsicd --run --remoteclip   # B/32 against L/14
+```
+
+Add `--limit 50` to `src.encoders`, `src.baseline_cca` or `ablation_prompt.py` for a quick check on 50 images (nothing is saved). `notebooks/02_baseline_pretrained.ipynb` runs all of it on Colab.
 
 * `CONTRACT.md`: the common format every method follows (where to save the vectors, in which order, which names).
 * `notebooks/00_check_datasets.ipynb`: the checks of the three datasets (section 3).
@@ -160,7 +208,31 @@ _TODO (P1 tables, P3 analysis)._ All methods on the RSICD test split: Recall@1/5
 
 ## 7. Ablation studies
 
-_TODO (P2: prompt wording, model size; P3: amount of training data, augmentation; P1: FAISS exact vs approximate)._
+### Prompt wording (required, P2)
+
+**One factor:** the template around the captions: `raw` (the caption as it is), `satellite` ("a satellite image of …"), `aerial` ("an aerial photo of …") and `satellite_sentence` ("a satellite image. …", the same words without breaking the grammar of the caption). Same model, same image vectors, same split. It is run on the **val** split, because the prompt of the main table is chosen there; then on P3's fine-tuned model. We also report the "search by category" test (captions hidden) with the same template, where the prompt is expected to matter more: a bare word like "airport" is far from the sentences CLIP was trained on.
+
+```bash
+python scripts/ablation_prompt.py --dataset rsicd --split val    # -> results/ablations/prompt_rsicd_val.md, figures/ablation_prompt_rsicd_val.png
+```
+
+_TODO (P2): table and 2–3 sentences once the RSICD run is done._
+
+### Model size (extra, P2)
+
+**One factor:** the size of the vision transformer, ViT-B/32 against ViT-L/14, with the same weights family (OpenAI CLIP, then RemoteCLIP), the same prompt and the same test split. Accuracy is compared with the cost: parameters, time per image and per caption, peak GPU memory (all measured on the same GPU).
+
+```bash
+python scripts/ablation_model_size.py --dataset rsicd --run --remoteclip    # -> results/ablations/model_size_rsicd_test.md
+```
+
+_TODO (P2): table and 2–3 sentences once the RSICD run is done._
+
+### Feature set of the baseline (P2, from the val grid search)
+
+The grid search of the baseline also says which hand-made features carry the information: `results/ablations/cca_grid_{dataset}.json` keeps the best val mR for `hist`, `hog` and `hist+hog`. On UCM val: color histogram alone 51.0, HOG alone 38.3, both 57.5 (mR, %).
+
+_TODO (P3: amount of training data, augmentation; P1: FAISS exact vs approximate)._
 
 ## 8. Failure cases
 
@@ -182,7 +254,14 @@ _TODO (each member writes their own line)._
 * Y. Yang, S. Newsam, *Bag-of-Visual-Words and Spatial Extensions for Land-Use Classification*, ACM SIGSPATIAL, 2010 — UC Merced Land Use images.
 * F. Liu et al., *RemoteCLIP: A Vision Language Foundation Model for Remote Sensing*, IEEE TGRS, 2024 — [arXiv:2306.11029](https://arxiv.org/abs/2306.11029), [code](https://github.com/ChenDelong1999/RemoteCLIP).
 * A. Radford et al., *Learning Transferable Visual Models From Natural Language Supervision* (CLIP), ICML, 2021.
+* M. Cherti et al., *Reproducible Scaling Laws for Contrastive Language-Image Learning* (OpenCLIP), CVPR, 2023.
+* H. Hotelling, *Relations Between Two Sets of Variates*, Biometrika, 1936 — CCA.
+* D. R. Hardoon, S. Szedmak, J. Shawe-Taylor, *Canonical Correlation Analysis: An Overview with Application to Learning Methods*, Neural Computation, 2004 — regularized CCA in closed form, used by our baseline.
+* N. Rasiwasia et al., *A New Approach to Cross-Modal Multimedia Retrieval*, ACM Multimedia, 2010 — CCA for image-text retrieval.
+* N. Dalal, B. Triggs, *Histograms of Oriented Gradients for Human Detection*, CVPR, 2005 — HOG.
+* Z. Yuan et al., *Exploring a Fine-Grained Multiscale Method for Cross-Modal Remote Sensing Image Retrieval* (AMFMN), IEEE TGRS, 2022.
+* Z. Yuan et al., *Remote Sensing Cross-Modal Text-Image Retrieval Based on Global and Local Information* (GaLR), IEEE TGRS, 2022.
 
 * IGN, *BD ORTHO®* aerial photos through the Géoplateforme WMTS service — Licence Ouverte 2.0 (Etalab). OpenStreetMap contributors — data under ODbL, queried with the Overpass API. Used by the demo app only.
 
-_Third-party code used (to be completed by everyone): open_clip, FAISS, Hugging Face `datasets`; for the demo app: Streamlit, folium / Leaflet (with Leaflet.draw and leaflet-control-geocoder), streamlit-folium, shapely._
+_Third-party code used (to be completed by everyone): open_clip, FAISS, Hugging Face `datasets`; for the baseline: scikit-learn (TF-IDF, PCA, truncated SVD), scikit-image (HOG); RemoteCLIP weights loaded as in its README ([code](https://github.com/ChenDelong1999/RemoteCLIP), comment in `src/encoders.py`); for the demo app: Streamlit, folium / Leaflet (with Leaflet.draw and leaflet-control-geocoder), streamlit-folium, shapely._

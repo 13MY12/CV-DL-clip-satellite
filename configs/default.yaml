@@ -60,4 +60,52 @@ methods:
   clip_b32_zeroshot: P2 — CLIP ViT-B/32 without training
   clip_l14_zeroshot: P2 — CLIP ViT-L/14 without training
   remoteclip_b32: P2 — RemoteCLIP ViT-B/32
+  remoteclip_l14: P2 — RemoteCLIP ViT-L/14 (if the GPU allows)
   clip_b32_finetuned: P3 — CLIP ViT-B/32 fine-tuned on RSICD
+
+# ----------------------------------------------------------------------------- P2: pre-trained encoders
+# Every CLIP-like method of src/encoders.py. One entry = one method name of the list above.
+#   arch        open_clip model name. OpenAI weights need the "-quickgelu" names (see notebooks/01_quickstart).
+#   pretrained  open_clip tag of the weights, or
+#   hf_repo + hf_file   weights downloaded from the Hugging Face Hub (RemoteCLIP), or
+#   checkpoint  local state_dict saved by P3 (torch.save(model.state_dict(), ...))
+encoders:
+  clip_b32_zeroshot: {arch: ViT-B-32-quickgelu, pretrained: openai}
+  clip_l14_zeroshot: {arch: ViT-L-14-quickgelu, pretrained: openai}
+  remoteclip_b32: {arch: ViT-B-32, hf_repo: chendelong/RemoteCLIP, hf_file: RemoteCLIP-ViT-B-32.pt}
+  remoteclip_l14: {arch: ViT-L-14, hf_repo: chendelong/RemoteCLIP, hf_file: RemoteCLIP-ViT-L-14.pt}
+  clip_b32_finetuned: {arch: ViT-B-32-quickgelu, checkpoint: checkpoints/clip_b32_finetuned.pt}
+
+encoding:
+  image_batch_size: 64
+  text_batch_size: 256
+  # prompt used for the main table; chosen on the val split by scripts/ablation_prompt.py
+  default_prompt: raw
+  # prompt of the "search by category" test ("a satellite image of an airport")
+  class_prompt: satellite
+
+# Prompt wording ablation (P2). "{}" is replaced by the caption (or by the category name).
+prompts:
+  raw: "{}"
+  satellite: "a satellite image of {}"
+  aerial: "an aerial photo of {}"
+  satellite_sentence: "a satellite image. {}"     # same words as "satellite", without breaking the grammar
+
+# ----------------------------------------------------------------------------- P2: classical baseline
+# Hand-made image features + TF-IDF + CCA (src/baseline_cca.py). Every option below is chosen on the
+# val split by a grid search (the grid is in "grid"); the values outside "grid" are fixed.
+cca_baseline:
+  image:
+    size: 128                    # images are resized to size x size before HOG
+    hsv_bins: [16, 4, 4]         # H, S, V bins of the color histogram
+    hog: {orientations: 9, pixels_per_cell: 16, cells_per_block: 2}
+    pca_dim: 512                 # image features are reduced by PCA (fitted on train) before CCA
+  text:
+    ngram_max: 2
+    min_df: 2
+    svd_dim: 512                 # TF-IDF is reduced by truncated SVD (LSA, fitted on train) before CCA
+  grid:
+    features: [hist, hog, hist+hog]
+    n_components: [32, 64, 128, 256]
+    reg: [0.001, 0.01, 0.1, 1.0] # ridge added to the covariances (regularized CCA), relative to the mean variance
+    corr_power: [0, 1, 4]        # each CCA dimension is weighted by (canonical correlation) ** power

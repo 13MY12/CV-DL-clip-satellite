@@ -1,0 +1,152 @@
+{
+  "dataset": "ucm",
+  "split": "test",
+  "method": "remoteclip_b32",
+  "date": "2026-12-16T14:33:35",
+  "metrics": {
+    "n_images": 210,
+    "n_captions": 1050,
+    "chance_R@1_t2i": 0.47619047619047616,
+    "t2i_R@1": 25.9047619047619,
+    "t2i_R@5": 70.85714285714285,
+    "t2i_R@10": 94.0952380952381,
+    "i2t_R@1": 52.38095238095239,
+    "i2t_R@5": 78.0952380952381,
+    "i2t_R@10": 90.47619047619048,
+    "mR": 68.63492063492063,
+    "t2i_MRR": 45.712101987157276,
+    "i2t_MRR": 63.657497007046246,
+    "t2i_MedR": 3.0,
+    "i2t_MedR": 1.0,
+    "scene_P@5": 94.8
+  },
+  "info": {
+    "model": "ViT-B-32",
+    "weights": "hf:chendelong/RemoteCLIP/RemoteCLIP-ViT-B-32.pt",
+    "n_params": 151277313,
+    "device": "cpu",
+    "dim": 512,
+    "prompt": "raw",
+    "template": "{}",
+    "speed": {
+      "img_ms_per_image": 51.120590000036394,
+      "txt_ms_per_caption": 50.86861971422054,
+      "img_seconds": 10.735323900007643,
+      "txt_seconds": 53.41205069993157,
+      "peak_gpu_mb": null,
+      "gpu": null
+    }
+  },
+  "class_queries": {
+    "k": 10,
+    "mean_P@k": 72.38095238095238,
+    "mAP": 82.02651954597562,
+    "per_class": {
+      "baseballdiamond": {
+        "P@k": 100.0,
+        "AP": 100.0,
+        "n_images": 11
+      },
+      "beach": {
+        "P@k": 50.0,
+        "AP": 100.0,
+        "n_images": 5
+      },
+      "chaparral": {
+        "P@k": 60.0,
+        "AP": 100.0,
+        "n_images": 6
+      },
+      "golfcourse": {
+        "P@k": 100.0,
+        "AP": 100.0,
+        "n_images": 10
+      },
+      "intersection": {
+        "P@k": 100.0,
+        "AP": 100.0,
+        "n_images": 15
+      },
+      "overpass": {
+        "P@k": 100.0,
+        "AP": 100.0,
+        "n_images": 12
+      },
+      "mobilehomepark": {
+        "P@k": 100.0,
+        "AP": 99.24242424242424,
+        "n_images": 11
+      },
+      "tenniscourt": {
+        "P@k": 100.0,
+        "AP": 97.3249506903353,
+        "n_images": 13
+      },
+      "river": {
+        "P@k": 90.0,
+        "AP": 96.66666666666666,
+        "n_images": 10
+      },
+      "buildings": {
+        "P@k": 100.0,
+        "AP": 94.89247311827957,
+        "n_images": 12
+      },
+      "agricultural": {
+        "P@k": 80.0,
+        "AP": 94.76301476301478,
+        "n_images": 10
+      },
+      "mediumresidential": {
+        "P@k": 80.0,
+        "AP": 90.32943067033976,
+        "n_images": 11
+      },
+      "harbor": {
+        "P@k": 70.0,
+        "AP": 88.88888888888889,
+        "n_images": 9
+      },
+      "airplane": {
+        "P@k": 90.0,
+        "AP": 86.23326721827101,
+        "n_images": 13
+      },
+      "forest": {
+        "P@k": 60.0,
+        "AP": 72.2221797810033,
+        "n_images": 10
+      },
+      "denseresidential": {
+        "P@k": 50.0,
+        "AP": 67.88384416244828,
+        "n_images": 11
+      },
+      "sparseresidential": {
+        "P@k": 60.0,
+        "AP": 62.412027472011985,
+        "n_images": 13
+      },
+      "storagetanks": {
+        "P@k": 40.0,
+        "AP": 62.38095238095237,
+        "n_images": 4
+      },
+      "runway": {
+        "P@k": 70.0,
+        "AP": 62.05952380952381,
+        "n_images": 10
+      },
+      "parkinglot": {
+        "P@k": 20.0,
+        "AP": 41.28205128205128,
+        "n_images": 5
+      },
+      "freeway": {
+        "P@k": 0.0,
+        "AP": 5.975215319276616,
+        "n_images": 9
+      }
+    }
+  }
+}

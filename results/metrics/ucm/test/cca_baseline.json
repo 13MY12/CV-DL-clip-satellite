@@ -1,0 +1,53 @@
+{
+  "dataset": "ucm",
+  "split": "test",
+  "method": "cca_baseline",
+  "date": "2026-12-16T14:21:02",
+  "metrics": {
+    "n_images": 210,
+    "n_captions": 1050,
+    "chance_R@1_t2i": 0.47619047619047616,
+    "t2i_R@1": 20.19047619047619,
+    "t2i_R@5": 54.19047619047619,
+    "t2i_R@10": 72.66666666666667,
+    "i2t_R@1": 44.761904761904766,
+    "i2t_R@5": 53.333333333333336,
+    "i2t_R@10": 62.38095238095238,
+    "mR": 51.25396825396825,
+    "t2i_MRR": 35.55406195841884,
+    "i2t_MRR": 50.03282987019383,
+    "t2i_MedR": 5.0,
+    "i2t_MedR": 3.0,
+    "scene_P@5": 65.37142857142858
+  },
+  "info": {
+    "train_dataset": "ucm",
+    "params": {
+      "features": "hist+hog",
+      "n_components": 64,
+      "reg": 0.1,
+      "corr_power": 1.0
+    },
+    "seed": 42,
+    "dim": 64,
+    "image_features": {
+      "size": 128,
+      "hsv_bins": [
+        16,
+        4,
+        4
+      ],
+      "hog": {
+        "orientations": 9,
+        "pixels_per_cell": 16,
+        "cells_per_block": 2
+      },
+      "pca_dim": 512
+    },
+    "text_features": {
+      "ngram_max": 2,
+      "min_df": 2,
+      "svd_dim": 512
+    }
+  }
+}
